@@ -1,13 +1,15 @@
-import gemini, { GEMINI_MODEL } from "@/lib/gemini";
-import logger from "@/utils/logger";
+import { z } from "zod";
+import { generateGeminiJson } from "../lib/gemini";
 
-export interface SkillGapResult {
-  matchScore: number;
-  matchedSkills: string[];
-  missingSkills: string[];
-  recommendedSkills: string[];
-  summary: string;
-}
+const skillGapSchema = z.object({
+  matchScore: z.number().int().min(0).max(100),
+  matchedSkills: z.array(z.string()),
+  missingSkills: z.array(z.string()),
+  recommendedSkills: z.array(z.string()),
+  summary: z.string(),
+});
+
+type SkillGapResult = z.infer<typeof skillGapSchema>;
 
 const SKILL_GAP_PROMPT = `You are a job application analyst. Compare the candidate's skills against the job description and return a skill gap analysis.
 
@@ -43,51 +45,12 @@ Rules:
 - summary: honest, concise assessment of the candidate's fit
 `;
 
-function stripMarkdownFences(text: string): string {
-  return text
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/```\s*$/i, "")
-    .trim();
-}
-
 export async function analyseSkillGap(
   candidateSkills: string[],
   jobDescription: string
 ): Promise<SkillGapResult> {
   const prompt = SKILL_GAP_PROMPT
-    .replace(
-      "{{CANDIDATE_SKILLS}}",
-      candidateSkills.join(", ")
-    )
-    .replace(
-      "{{JOB_DESCRIPTION}}",
-      jobDescription
-    );
-
-  const response = await gemini.models.generateContent({
-    model: GEMINI_MODEL,
-    contents: prompt,
-  });
-
-  const text = response.text;
-
-  if (!text) {
-    throw new Error("Gemini did not return a text response");
-  }
-
-  const cleaned = stripMarkdownFences(text);
-
-  try {
-    return JSON.parse(cleaned) as SkillGapResult;
-  } catch (err) {
-    logger.error("Failed to parse skill gap JSON", {
-      error: (err as Error).message,
-      raw: text,
-    });
-
-    throw new Error(
-      "Failed to parse skill gap data from Gemini response"
-    );
-  }
+    .replace("{{CANDIDATE_SKILLS}}", () => candidateSkills.join(", "))
+    .replace("{{JOB_DESCRIPTION}}", () => jobDescription);
+  return generateGeminiJson(prompt, skillGapSchema);
 }

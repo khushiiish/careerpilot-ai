@@ -1,9 +1,9 @@
-import { AuthRequest } from "@/middlewares/auth.middleware";
-import logger from "@/utils/logger";
+import { AuthRequest } from "../middlewares/auth.middleware";
+import logger from "../utils/logger";
 import z from "zod";
 import { Response } from "express";
-import { analyseSkillGap } from "@/services/skillGap.service";
-import prisma from "@/lib/prisma";
+import { analyseSkillGap } from "../services/skillGap.service";
+import prisma from "../lib/prisma";
 
 const analyzeSchema = z.object({
   resumeId: z.string().uuid("Invalid resume ID"),

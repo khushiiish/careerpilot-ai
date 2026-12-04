@@ -46,7 +46,7 @@ export default function Home() {
         the recruiter finds it.</h1>
 
       
-      <p className="text-muted text-lg max-w-xl leading-relaxed mb-10">Upload your resume. Paste a job description. Get AI-powered skill gap analysis, ATS-optimized rewrites, and tailored interview questions -in seconds.</p>
+      <p className="text-muted text-lg max-w-xl leading-relaxed mb-10">Upload your resume and paste a job description to get AI-powered skill gap analysis and tailored interview questions.</p>
 
       <div className="flex items-center gap-4">
         <Link href={"/signup"} className="bg-signal text-ink font-medium text-sm rounded-md px-8 py-3 hover:bg-signal/90 transition">
@@ -62,9 +62,7 @@ export default function Home() {
           {[
             "Resume Parsing",
             "Skill Gap Detection",
-            "ATS Resume Rewrite",
             "Interview Questions",
-            "PDF Download",
           ].map((f)=> (
             <span 
             key={f}

@@ -1,12 +1,12 @@
 import { Response } from "express";
 import z from "zod";
-import { generateInterviewQuestions } from "@/services/interviewQuestions.service";
-import { AuthRequest } from "@/middlewares/auth.middleware";
-import logger from "@/utils/logger";
+import { generateInterviewQuestions } from "../services/interviewQuestions.service";
+import { AuthRequest } from "../middlewares/auth.middleware";
+import logger from "../utils/logger";
 
 const interviewSchema = z.object({
   jobDescription: z.string().min(50, "Job description too short"),
-  matchedSkills: z.array(z.string()).min(1),
+  matchedSkills: z.array(z.string()),
   missingSkills: z.array(z.string()),
 });
 

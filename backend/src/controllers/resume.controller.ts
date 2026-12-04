@@ -1,10 +1,9 @@
-import { AuthRequest } from "@/middlewares/auth.middleware";
-import logger from "@/utils/logger";
+import { AuthRequest } from "../middlewares/auth.middleware";
+import logger from "../utils/logger";
 import { Response } from "express";
-import path from "path"
-import prisma from "@/lib/prisma";
-import { extractTextFromPdf } from "@/utils/pdfExtractor";
-import { parseResumeWithGemini } from "@/services/resumeParser.service";
+import prisma from "../lib/prisma";
+import { extractTextFromPdf, UnreadablePdfError } from "../utils/pdfExtractor";
+import { parseResumeWithGemini } from "../services/resumeParser.service";
 
 
 
@@ -22,18 +21,17 @@ export async function uploadResume(req:AuthRequest,res:Response):Promise<void>{
             res.status(401).json({status:"error",message:"Unauthorized"});
             return
         }
-        const filePath=path.join(process.cwd(),"uploads/resumes",file.filename)
         logger.info("Resume upload,extracting text",{
-            userId,
-            filename:file.filename
+            userId
         });
 
-        const rawText=await extractTextFromPdf(filePath);
+        const rawText = await extractTextFromPdf(file.buffer);
         if(!rawText || rawText.length <50){
             res.status(400).json({
                 status:"error",
                 message:"Could not extract readable text from this PDF"
-            })
+            });
+            return;
         }
 
         logger.info("Sending resume text to Gemini for parsing",{ userId });
@@ -43,9 +41,8 @@ export async function uploadResume(req:AuthRequest,res:Response):Promise<void>{
             data:{
                 userId,
                 originalName:file.originalname,
-                fileUrl:`/uploads/resumes/${file.fieldname}`,
                 parsedText:rawText,
-                parsedSkills:parsedData as any
+                parsedSkills: { ...parsedData }
             }
         })
 
@@ -63,6 +60,10 @@ export async function uploadResume(req:AuthRequest,res:Response):Promise<void>{
 
 
     }catch(err){
+        if (err instanceof UnreadablePdfError) {
+            res.status(400).json({ status: "error", message: err.message });
+            return;
+        }
         logger.error("Resume upload failed",{error:(err as Error).message});
         res
         .status(500)

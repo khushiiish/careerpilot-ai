@@ -29,7 +29,7 @@ model Resume{
     userId String
     user  User @relation(fields: [userId], references: [id],onDelete: Cascade)
     originalName String
-    fileUrl String
+    fileUrl String?
     parsedText String? @db.Text
     parsedSkills Json?
     atsScore Int?

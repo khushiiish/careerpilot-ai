@@ -1,7 +1,7 @@
-import { getMyResumes, uploadResume } from "@/controllers/resume.controller";
-import { authenticate } from "@/middlewares/auth.middleware";
+import { getMyResumes, uploadResume } from "../controllers/resume.controller";
+import { authenticate } from "../middlewares/auth.middleware";
 import { Router } from "express"
-import { uploadResume as uploadMiddleware } from "@/middlewares/upload.middleware";
+import { uploadResume as uploadMiddleware } from "../middlewares/upload.middleware";
 
 const router=Router();
 

@@ -18,8 +18,8 @@ export default function ResumeUpload() {
       setError("Only PDF files are allowed");
       return
     };
-    if(file.size > 5 * 1024 * 1024){
-      setError("File must be under 5MB");
+    if(file.size > 4 * 1024 * 1024){
+      setError("PDF files must be 4 MB or smaller");
       return
     }
     setError(null);
@@ -36,7 +36,9 @@ export default function ResumeUpload() {
 
     }catch(err){
       if(isAxiosError(err)){
-        setError(err.response?.data.message ?? "Upload failed");
+        setError(err.response?.status === 413
+          ? "PDF files must be 4 MB or smaller"
+          : err.response?.data?.message ?? "Upload failed");
       }else{
         setError("Something went wrong")
       }
@@ -113,7 +115,7 @@ export default function ResumeUpload() {
                 <p className="text-sm text-paper">Drop your resume here or {" "}
                 <span className="text-signal">Browse</span>
                 </p>
-                <p className="font-mono text-xs text-muted mt-1">PDF only max 5MB</p>
+                <p className="font-mono text-xs text-muted mt-1">PDF only, up to 4 MB</p>
                 </div>
 
 

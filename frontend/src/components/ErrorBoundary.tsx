@@ -1,5 +1,6 @@
 "use client"
 import React, { Component, ReactNode } from "react";
+import Link from "next/link";
 interface Props{
     children:ReactNode
 }
@@ -39,14 +40,12 @@ render(){
                     <p className="text-muted text-sm mb-8 leading-relaxed">
                         {this.state.error?.message??"An unexpected error occurred."}
                     </p>
-                    <button 
-                    onClick={()=>{
-                        this.setState({hasError:false,error:null});
-                        window.location.href="/dashboard";
-                    }}
+                    <Link
+                    href="/dashboard"
+                    onClick={() => this.setState({ hasError: false, error: null })}
                     className="bg-signal text-ink font-medium text-sm rounded-md px-6 py-2.5 hover:bg-signal/90 transition">
                         Back to Dashboard
-                    </button>
+                    </Link>
                 </div>
                 
             </div>

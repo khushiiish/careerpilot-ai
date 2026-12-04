@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 function getEnv(key: string, fallback?: string): string {
   const value = process.env[key] ?? fallback;
@@ -26,4 +26,5 @@ export const env = {
   JWT_REFRESH_EXPIRY: getEnv("JWT_REFRESH_EXPIRY", "7d"),
 
   GEMINI_API_KEY: getEnv("GEMINI_API_KEY"),
+  GEMINI_MODEL: getEnv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
 };

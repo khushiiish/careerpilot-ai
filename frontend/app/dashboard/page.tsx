@@ -19,11 +19,12 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-  
-  getMyResumesRequest()
-  .then((data)=> setResumes(data.resumes))
-  .catch(()=>{});
-},[isAuthenticated]);
+    const controller = new AbortController();
+    getMyResumesRequest(controller.signal)
+      .then((data) => setResumes(data.resumes))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [isAuthenticated, setResumes]);
 
   async function handleLogout() {
     try {

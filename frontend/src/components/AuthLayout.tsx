@@ -27,13 +27,13 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
             <span className="text-[#E8BCC9]">found before</span> the recruiter finds it.
           </h1>
           <p className="text-[#8B949E] text-sm leading-relaxed">
-            ATS-optimized rewrites and tailored interview questions in seconds.
+            Compare your resume to a job description and get tailored interview questions.
           </p>
         </div>
 
         {/* Footer info */}
         <div className="relative z-10 text-xs text-[#8B949E] font-mono">
-          ATS-Optimised skill gap detection &bull; AI Interview Prep
+          Skill Gap Detection &bull; AI Interview Prep
         </div>
       </div>
 

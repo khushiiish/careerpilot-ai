@@ -18,36 +18,42 @@ export default function AnalyzePage() {
   const [jobDescription, setJobDescription] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<SkillGapResult | null>(null);
+  const [analysisRun, setAnalysisRun] = useState<{
+    result: SkillGapResult;
+    jobDescription: string;
+  } | null>(null);
   const [interviewData,setInterviewData]=useState<InterviewQuestionsResult | null>(null);
   const[interviewLoading,setInterviewLoading]=useState(false);
-  const [atsLoading,setAtsLoading]=useState(false);
+  const result = analysisRun?.result;
+  const resumeId = resumes.some((resume) => resume.id === selectedResumeId)
+    ? selectedResumeId
+    : resumes[0]?.id ?? "";
 
-  useEffect(()=> {
-    if(!isAuthenticated)return;
-    if(resumes.length === 0){
-      getMyResumesRequest().then((data)=>{
-        setResumes(data.resumes);
-        if(data.resumes.length >0) setSelectedResumeId(data.resumes[0].id);
-      }).catch(()=>{});
-    }else{
-      setSelectedResumeId(resumes[0].id)
-    }
-  },[isAuthenticated]);
+  useEffect(() => {
+    if (!isAuthenticated || resumes.length > 0) return;
+    const controller = new AbortController();
+    getMyResumesRequest(controller.signal)
+      .then((data) => setResumes(data.resumes))
+      .catch(() => {
+        if (!controller.signal.aborted) setError("Could not load your resumes");
+      });
+    return () => controller.abort();
+  }, [isAuthenticated, resumes.length, setResumes]);
 
   async function handleAnalyze(){
-    if(!selectedResumeId || jobDescription.trim().length <50){
+    const description = jobDescription.trim();
+    if (!resumeId || description.length < 50) {
       setError("Please select a resume and paste a job description (min 50 characters)");
       return;
     }
     setError(null);
-    setResult(null);
+    setAnalysisRun(null);
     setInterviewData(null);
     setLoading(true);
 
     try{
-      const analysis=await analyzeJobFitRequest(selectedResumeId, jobDescription);
-      setResult(analysis);
+      const analysis = await analyzeJobFitRequest(resumeId, description);
+      setAnalysisRun({ result: analysis, jobDescription: description });
 
     }catch(err){
       if(isAxiosError(err)){
@@ -58,17 +64,20 @@ export default function AnalyzePage() {
         setError("Something went wrong")
 
       }
+    } finally {
+      setLoading(false);
     }
   }
 
   async function handleGenerateQuestions(){
-    if(!result)return;
+    if (!analysisRun) return;
+    setError(null);
     setInterviewLoading(true);
     try{
       const data=await getInterviewQuestionsRequest(
-        jobDescription,
-        result.matchedSkills,
-        result.missingSkills
+        analysisRun.jobDescription,
+        analysisRun.result.matchedSkills,
+        analysisRun.result.missingSkills
       );
       setInterviewData(data);
 
@@ -129,7 +138,12 @@ export default function AnalyzePage() {
           </p>
         </div>
 
-        {resumes?.length === 0 ? (
+        {error && (
+          <div role="alert" className="mb-6 px-4 py-3 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+            {error}
+          </div>
+        )}
+        {resumes.length === 0 ? (
           <div className="bg-[#161B22] border border-white/10 rounded-lg p-10 text-center">
             <p className="text-[#8B949E] text-sm mb-4">
               You need to upload a resume first to start analysis
@@ -152,7 +166,7 @@ export default function AnalyzePage() {
 
                 <select
                   className="w-full bg-[#161B22] border border-white/10 rounded-md px-3.5 py-2.5 text-sm text-[#F8F9FA] focus:outline-none focus:ring-2 focus:ring-[#E8BCC9]/40 focus:border-[#E8BCC9] transition cursor-pointer"
-                  value={selectedResumeId}
+                  value={resumeId}
                   onChange={(e) => setSelectedResumeId(e.target.value)}
                 >
                   {resumes.map((r) => (
@@ -182,15 +196,9 @@ export default function AnalyzePage() {
               </p>
             </div>
 
-            {error && (
-              <div className="px-4 py-3 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
-                {error}
-              </div>
-            )}
-
             <button
               onClick={handleAnalyze}
-              disabled={loading}
+              disabled={loading || interviewLoading}
               className="w-full bg-[#E8BCC9] text-[#0E1116] font-semibold text-sm rounded-md py-3 hover:bg-[#f2cbd6] disabled:opacity-50 transition-all duration-200 cursor-pointer"
             >
               {loading ? "Analyzing with AI..." : "Analyze Job Fit"}
@@ -289,24 +297,6 @@ export default function AnalyzePage() {
                     ))}
                   </div>
                 </div>
-
-                {/* ATS RESUME BUTTON */}
-                <button
-                  disabled={atsLoading}
-                  className="w-full bg-[#E8BCC9] text-[#0E1116] font-semibold text-sm rounded-md py-3 hover:bg-[#f2cbd6] disabled:opacity-50 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  {atsLoading ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-[#0E1116] border-t-transparent rounded-full animate-spin" />
-                      Rewriting and generating PDF...
-                    </>
-                  ) : (
-                    <>
-                      <span>↓</span>
-                      Download ATS-Optimized Resume
-                    </>
-                  )}
-                </button>
 
                 {/* INTERVIEW QUESTIONS CTA */}
                 {!interviewData && (

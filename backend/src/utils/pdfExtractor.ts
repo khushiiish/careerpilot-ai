@@ -1,21 +1,18 @@
-import fs from "fs/promises";
-import {PDFParse} from "pdf-parse";
+export class UnreadablePdfError extends Error {}
 
-export async function extractTextFromPdf(filePath:string):Promise<string>{
-    const buffer=await fs.readFile(filePath);
-    const parser=new PDFParse({data:buffer});
+export async function extractTextFromPdf(buffer: Buffer): Promise<string> {
+  const { PDFParse, InvalidPDFException, PasswordException, FormatError } = await import("pdf-parse");
+  const parser = new PDFParse({ data: buffer });
 
-    try{
-        const result=await parser.getText();
-        return sanitizeText(result.text);
-
-    }finally{
-        await parser.destroy()
+  try {
+    const result = await parser.getText();
+    return result.text.replace(/\u0000/g, "").trim();
+  } catch (error) {
+    if (error instanceof InvalidPDFException || error instanceof PasswordException || error instanceof FormatError) {
+      throw new UnreadablePdfError("Could not extract readable text from this PDF");
     }
-    
-}
-
-function sanitizeText(text: string): string {
-    return text.replace(/\u0000/g, "")
-    .trim();
+    throw error;
+  } finally {
+    await parser.destroy();
+  }
 }

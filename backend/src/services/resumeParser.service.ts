@@ -1,26 +1,24 @@
-import gemini, { GEMINI_MODEL } from "@/lib/gemini";
-import logger from "@/utils/logger";
+import { z } from "zod";
+import { generateGeminiJson } from "../lib/gemini";
 
-export interface ParsedResumeData {
-  summary: string;
+const parsedResumeSchema = z.object({
+  summary: z.string(),
+  skills: z.array(z.string()),
+  experience: z.array(z.object({
+    title: z.string(),
+    company: z.string(),
+    duration: z.string(),
+    highlights: z.array(z.string()),
+  })),
+  education: z.array(z.object({
+    degree: z.string(),
+    institution: z.string(),
+    year: z.string(),
+  })),
+  totalYearsExperience: z.number().nonnegative(),
+});
 
-  skills: string[];
-
-  experience: {
-    title: string;
-    company: string;
-    duration: string;
-    highlights: string[];
-  }[];
-
-  education: {
-    degree: string;
-    institution: string;
-    year: string;
-  }[];
-
-  totalYearsExperience: number;
-}
+type ParsedResumeData = z.infer<typeof parsedResumeSchema>;
 
 const EXTRACTION_PROMPT = `You are a resume parsing engine.
 
@@ -67,53 +65,7 @@ Resume text:
 """
 `;
 
-function stripMarkdownFences(text: string): string {
-  return text
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/```\s*$/i, "")
-    .trim();
-}
-
-export async function parseResumeWithGemini(
-  resumeText: string
-): Promise<ParsedResumeData> {
-  const prompt = EXTRACTION_PROMPT.replace(
-    "{{RESUME_TEXT}}",
-    resumeText
-  );
-
-  try {
-    const response = await gemini.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-    });
-
-    const text = response.text;
-
-    if (!text) {
-      throw new Error("Gemini did not return a text response");
-    }
-
-    const cleaned = stripMarkdownFences(text);
-
-    try {
-      return JSON.parse(cleaned) as ParsedResumeData;
-    } catch (err) {
-      logger.error("Failed to parse Gemini resume JSON", {
-        error: (err as Error).message,
-        raw: text,
-      });
-
-      throw new Error(
-        "Failed to parse resume data from AI response"
-      );
-    }
-  } catch (err) {
-    logger.error("Gemini resume parsing failed", {
-      error: (err as Error).message,
-    });
-
-    throw err;
-  }
+export async function parseResumeWithGemini(resumeText: string): Promise<ParsedResumeData> {
+  const prompt = EXTRACTION_PROMPT.replace("{{RESUME_TEXT}}", () => resumeText);
+  return generateGeminiJson(prompt, parsedResumeSchema);
 }

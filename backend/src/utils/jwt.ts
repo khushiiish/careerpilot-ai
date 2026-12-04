@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { env } from "../config/env";
 import jwt from "jsonwebtoken";
 
@@ -9,6 +10,7 @@ export interface TokenPayload {
 export function generateAccessToken(payload: TokenPayload): string {
   return jwt.sign(payload, env.JWT_ACCESS_SECRET, {
     expiresIn: env.JWT_ACCESS_EXPIRY,
+    jwtid: randomUUID(),
   } as jwt.SignOptions);
 }
 

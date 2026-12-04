@@ -1,0 +1,1 @@
+ALTER TABLE "resumes" ALTER COLUMN "fileUrl" DROP NOT NULL;

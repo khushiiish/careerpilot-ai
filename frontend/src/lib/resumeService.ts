@@ -13,7 +13,7 @@ export async function uploadResumeRequest(file:File){
 
 }
 
-export async function getMyResumesRequest(){
-    const {data} =await api.get("/resumes");
+export async function getMyResumesRequest(signal?: AbortSignal){
+    const {data} =await api.get("/resumes", { signal });
     return data;
 }
