@@ -3,7 +3,7 @@ import logger from "../utils/logger";
 import { Response } from "express";
 import prisma from "../lib/prisma";
 import { extractTextFromPdf, UnreadablePdfError } from "../utils/pdfExtractor";
-import { parseResumeWithGemini } from "../services/resumeParser.service";
+import { parseResumeWithGemini, ResumeParsingUnavailableError } from "../services/resumeParser.service";
 
 
 
@@ -29,7 +29,7 @@ export async function uploadResume(req:AuthRequest,res:Response):Promise<void>{
         if(!rawText || rawText.length <50){
             res.status(400).json({
                 status:"error",
-                message:"Could not extract readable text from this PDF"
+                message:"Could not extract enough text from this PDF. Upload a PDF with selectable text."
             });
             return;
         }
@@ -62,6 +62,10 @@ export async function uploadResume(req:AuthRequest,res:Response):Promise<void>{
     }catch(err){
         if (err instanceof UnreadablePdfError) {
             res.status(400).json({ status: "error", message: err.message });
+            return;
+        }
+        if (err instanceof ResumeParsingUnavailableError) {
+            res.status(503).json({ status: "error", message: err.message });
             return;
         }
         logger.error("Resume upload failed",{error:(err as Error).message});

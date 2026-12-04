@@ -1,5 +1,8 @@
+import { ApiError } from "@google/genai";
 import { z } from "zod";
-import { generateGeminiJson } from "../lib/gemini";
+import { env } from "../config/env";
+import { GeminiOutputError, generateGeminiJson } from "../lib/gemini";
+import logger from "../utils/logger";
 
 const parsedResumeSchema = z.object({
   summary: z.string(),
@@ -19,6 +22,19 @@ const parsedResumeSchema = z.object({
 });
 
 type ParsedResumeData = z.infer<typeof parsedResumeSchema>;
+const fallbackModel = "gemini-3.1-flash-lite";
+const generationConfig = {
+  responseJsonSchema: z.toJSONSchema(parsedResumeSchema),
+  httpOptions: { timeout: 15_000, retryOptions: { attempts: 1 } },
+};
+
+export class ResumeParsingUnavailableError extends Error {}
+
+function shouldRetry(error: unknown): boolean {
+  return error instanceof GeminiOutputError ||
+    (error instanceof ApiError && (error.status === 404 || error.status === 429 || error.status >= 500)) ||
+    (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError"));
+}
 
 const EXTRACTION_PROMPT = `You are a resume parsing engine.
 
@@ -67,5 +83,20 @@ Resume text:
 
 export async function parseResumeWithGemini(resumeText: string): Promise<ParsedResumeData> {
   const prompt = EXTRACTION_PROMPT.replace("{{RESUME_TEXT}}", () => resumeText);
-  return generateGeminiJson(prompt, parsedResumeSchema);
+  const models = [...new Set([env.GEMINI_MODEL, fallbackModel])];
+
+  for (const model of models) {
+    try {
+      return await generateGeminiJson(prompt, parsedResumeSchema, model, generationConfig);
+    } catch (error) {
+      logger.warn("Gemini résumé parsing attempt failed", {
+        model,
+        status: error instanceof ApiError ? error.status : undefined,
+        errorType: error instanceof Error ? error.constructor.name : undefined,
+      });
+      if (!shouldRetry(error)) break;
+    }
+  }
+
+  throw new ResumeParsingUnavailableError("Résumé parsing is temporarily unavailable. Please try again shortly.");
 }
