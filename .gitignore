@@ -77,3 +77,4 @@ generated/
 .cache/
 .parcel-cache/
 .turbo/
+.neon

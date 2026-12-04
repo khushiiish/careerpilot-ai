@@ -1,6 +1,4 @@
-import dotenv from "dotenv";
-
-dotenv.config({ quiet: true });
+import "./loadEnv";
 
 function getEnv(key: string, fallback?: string): string {
   const value = process.env[key] ?? fallback;

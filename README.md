@@ -10,6 +10,8 @@ Create a Neon PostgreSQL database in a region near your Vercel backend. Copy the
 
 Set `DATABASE_URL` to the pooled URL and `DIRECT_URL` to the direct URL in `backend/.env` when running migrations locally. An integration-provided `DATABASE_URL_UNPOOLED` also works in place of `DIRECT_URL`.
 
+If you use the Neon CLI, run `neon deploy` from the repository root. The backend and Prisma read the database variables the CLI writes to the root `.env.local` or `.env`. Variables already set in the shell or on the hosting platform take precedence. Keep the JWT secrets and Gemini key in `backend/.env` for local development. On Render or Vercel, set `DATABASE_URL` to the pooled URL in the backend service's environment settings.
+
 ```sh
 cd backend
 npm ci
@@ -50,7 +52,7 @@ New uploads are processed in memory. PostgreSQL stores the extracted text and st
 
 ## Local development
 
-Use Node.js 24.x. Fill in `backend/.env` using `backend/.env.example`, then use separate terminals:
+Use Node.js 24.x. To build both apps from the repository root, run `npm run build` after installing dependencies in `backend` and `frontend`. Fill in `backend/.env` using `backend/.env.example`, then use separate terminals:
 
 ```sh
 cd backend
